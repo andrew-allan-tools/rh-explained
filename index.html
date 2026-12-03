@@ -14,27 +14,25 @@ p{color:var(--mu);font-size:13px}#res{color:var(--fg);font-size:20px;font-weight
 details{margin:0 0 8px;border:1px solid var(--mu);border-radius:8px;padding:0 12px}summary{min-height:44px;line-height:44px;cursor:pointer}li{margin:0 0 6px;font-size:14px}details p{color:var(--fg);font-size:14px}
 </style></head><body>
 <h1>Humidity nomograph</h1>
-<details id="help"><summary>Help: how much water was removed?</summary>
-<p><b>Never subtract RH figures.</b> Convert each temperature and RH pair into water content, then compare.</p>
+<details id="help"><summary>Help: how much water was moved?</summary>
+<p><b>Never subtract RH figures.</b> Compare water per kg of dry air (g/kg), which does not change when air is only heated or cooled.</p>
 <ol>
-<li>Measure temperature and RH where the air enters and where it leaves, at about the same time.</li>
-<li>Enter each pair with Lock water off and note the g/m³.</li>
-<li>Measure the airflow in m³/h at the inlet.</li>
-<li>Correct the outlet figure, as air changes volume with temperature:<br><b>corrected out = out × (Tout + 273) / (Tin + 273)</b></li>
-<li>Water removed from the air per hour:<br><b>(in − corrected out) × airflow</b></li>
+<li>Measure temperature and RH where the air enters and where it leaves.</li>
+<li>Enter each pair with Lock water off. Note both g/kg figures, and the inlet g/m³.</li>
+<li>Water picked up from a product, per kg of dry air:<br><b>out g/kg − in g/kg</b><br>For air being dried, use in − out.</li>
+<li>Measure the inlet airflow in m³/h, then find the dry air flow:<br><b>kg/h = airflow × inlet g/m³ ÷ inlet g/kg</b></li>
+<li>Water moved per hour:<br><b>difference in g/kg × dry air kg/h</b></li>
 </ol>
-<p><b>Example, air being dried at 1000 m³/h</b><br>In: 25 °C, 60% RH = 13.8 g/m³<br>Out: 10 °C, 80% RH = 7.5 g/m³<br>Corrected out: 7.5 × 283 / 298 = 7.1 g/m³<br>Removed: (13.8 − 7.1) × 1000 = about 6700 g, or 6.7 kg per hour.</p>
-<p>RH went up from 60% to 80%, yet nearly half the water was removed.</p>
-<p><b>Drying a product?</b> The air picks up water, so use (corrected out − in) × airflow.</p>
+<p><b>Example, air being dried at 1000 m³/h</b><br>In: 25 °C, 60% RH = 11.9 g/kg, 13.8 g/m³<br>Out: 10 °C, 80% RH = 6.1 g/kg<br>Dry air: 1000 × 13.8 / 11.9 = 1160 kg/h<br>Removed: (11.9 − 6.1) × 1160 = about 6700 g, or 6.7 kg per hour.</p>
+<p><b>Empty vessel check:</b> inlet and outlet g/kg (and dew points) should match.</p>
 <p><b>Watch out for:</b></p>
 <ul>
 <li>If using two sensors, compare them side by side first.</li>
-<li>Average several readings if conditions fluctuate.</li>
-<li>Leaks or fresh air joining between the two points spoil the result.</li>
+<li>Let readings settle, and average them if they fluctuate.</li>
+<li>Leaks, condensation or a damp vessel spoil the result.</li>
 <li>The app covers -10 to 40 °C and 10 to 100% RH.</li>
-<li>Without airflow you only know g/m³, not the total removed.</li>
 </ul>
-<p><b>Lock water:</b> tap it, then move a slider to see how RH changes with temperature while the water content stays the same.</p>
+<p><b>Lock water:</b> tap it, then move a slider to see how RH changes when the same air is heated or cooled. g/kg and dew point stay fixed; g/m³ shifts slightly as the air expands or contracts.</p>
 </details>
 
 <svg id="n" viewBox="0 0 380 540" role="img" aria-label="Temperature, water content and relative humidity scales"></svg>
@@ -45,7 +43,7 @@ details{margin:0 0 8px;border:1px solid var(--mu);border-radius:8px;padding:0 12
 <p><b>Author: Andrew Allan, 2026</b></p>
 <p>Alignment chart method after Maurice d'Ocagne (1884). Calculations use the Magnus formula and the ideal gas law.</p>
 <p>Normal atmospheric pressure. RH and dew point are relative to water, including below 0 °C.</p>
-<p>RH is not the amount of water. The same air at 50% RH and 5 °C is only about 20% RH when warmed to 20 °C.</p>
+<p>RH is not the amount of water. The same air at 50% RH and 5 °C is only about 19% RH when warmed to 20 °C.</p>
 <script>
 const $=i=>document.getElementById(i),s=$('n'),L=Math.log10;
 const f=T=>611.2*Math.exp(17.62*T/(243.12+T))*2.1667/(T+273.15);
@@ -61,17 +59,18 @@ for(let r=10;r<=100;r+=(r<30?1:2)){const l=[10,15,20,30,40,50,60,70,80,90,100].i
 ['Temp °C','Water g/m³','RH %'].forEach((h,i)=>el('text',{class:'h',x:X[i],y:16,'text-anchor':'middle'},h));
 const ln=el('line',{x1:X[0],x2:X[2],stroke:'var(--ac)','stroke-width':1.5}),dot=el('circle',{r:4,cx:X[1],fill:'var(--ac)'});
 let T=5,R=50,lock=null;
+const es=T=>611.2*Math.exp(17.62*T/(243.12+T));
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
-function tFor(a){let lo=-80,hi=80;for(let i=0;i<60;i++){const mid=(lo+hi)/2;f(mid)<a?lo=mid:hi=mid}return lo}
-function draw(){const a=lock??f(T)*R/100;
+function tFor(e){let lo=-80,hi=80;for(let i=0;i<60;i++){const mid=(lo+hi)/2;es(mid)<e?lo=mid:hi=mid}return lo}
+function draw(){const a=f(T)*R/100,e=lock??es(T)*R/100,w=622*e/(101325-e);
 ln.setAttribute('y1',yT(T));ln.setAttribute('y2',yR(R));dot.setAttribute('cy',yA(a));dot.setAttribute('r',lock===null?4:7);
 const g=Math.log(R/100)+17.62*T/(243.12+T),d=243.12*g/(17.62-g);
 $('t').value=T;$('r').value=R;
 $('to').textContent=T.toFixed(1)+' °C';$('ro').textContent=R.toFixed(0)+' %';
-$('res').textContent=a.toFixed(2)+' g/m³, dew point '+d.toFixed(1)+' °C';}
-$('t').oninput=()=>{T=+$('t').value;if(lock!==null){T=clamp(T,Math.max(-10,tFor(lock)),Math.min(40,tFor(lock*10)));R=lock/f(T)*100}draw()};
-$('r').oninput=()=>{R=+$('r').value;if(lock!==null){R=clamp(R,Math.max(10,lock/f(40)*100),Math.min(100,lock/f(-10)*100));T=tFor(lock/(R/100))}draw()};
-$('lk').onclick=()=>{lock=lock===null?f(T)*R/100:null;$('lk').setAttribute('aria-pressed',lock!==null);$('lk').textContent=lock===null?'Lock water':'Water locked (tap to release)';draw()};
+$('res').innerHTML=w.toFixed(2)+' g/kg dry air<br>'+a.toFixed(2)+' g/m³, dew point '+d.toFixed(1)+' °C';}
+$('t').oninput=()=>{T=+$('t').value;if(lock!==null){T=clamp(T,Math.max(-10,tFor(lock)),Math.min(40,tFor(lock*10)));R=lock/es(T)*100}draw()};
+$('r').oninput=()=>{R=+$('r').value;if(lock!==null){R=clamp(R,Math.max(10,lock/es(40)*100),Math.min(100,lock/es(-10)*100));T=tFor(lock/(R/100))}draw()};
+$('lk').onclick=()=>{lock=lock===null?es(T)*R/100:null;$('lk').setAttribute('aria-pressed',lock!==null);$('lk').textContent=lock===null?'Lock water':'Water locked (tap to release)';draw()};
 draw();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
 </body></html>
