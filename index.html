@@ -11,8 +11,32 @@ h1{font-size:19px;margin:0 0 8px}svg{width:100%;display:block}svg text{fill:var(
 label{display:flex;gap:8px;align-items:center;min-height:44px}label span{width:48px}label b{width:56px;text-align:right}input{flex:1;accent-color:var(--ac)}
 button{width:100%;min-height:44px;margin:4px 0 8px;font:inherit;color:var(--fg);background:transparent;border:1px solid var(--mu);border-radius:8px}button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
 p{color:var(--mu);font-size:13px}#res{color:var(--fg);font-size:20px;font-weight:600}
+details{margin:0 0 8px;border:1px solid var(--mu);border-radius:8px;padding:0 12px}summary{min-height:44px;line-height:44px;cursor:pointer}li{margin:0 0 6px;font-size:14px}details p{color:var(--fg);font-size:14px}
 </style></head><body>
 <h1>Humidity nomograph</h1>
+<details id="help"><summary>Help: how much water was removed?</summary>
+<p><b>Never subtract RH figures.</b> Convert each temperature and RH pair into water content, then compare.</p>
+<ol>
+<li>Measure temperature and RH where the air enters and where it leaves, at about the same time.</li>
+<li>Enter each pair with Lock water off and note the g/m³.</li>
+<li>Measure the airflow in m³/h at the inlet.</li>
+<li>Correct the outlet figure, as air changes volume with temperature:<br><b>corrected out = out × (Tout + 273) / (Tin + 273)</b></li>
+<li>Water removed from the air per hour:<br><b>(in − corrected out) × airflow</b></li>
+</ol>
+<p><b>Example, air being dried at 1000 m³/h</b><br>In: 25 °C, 60% RH = 13.8 g/m³<br>Out: 10 °C, 80% RH = 7.5 g/m³<br>Corrected out: 7.5 × 283 / 298 = 7.1 g/m³<br>Removed: (13.8 − 7.1) × 1000 = about 6700 g, or 6.7 kg per hour.</p>
+<p>RH went up from 60% to 80%, yet nearly half the water was removed.</p>
+<p><b>Drying a product?</b> The air picks up water, so use (corrected out − in) × airflow.</p>
+<p><b>Watch out for:</b></p>
+<ul>
+<li>If using two sensors, compare them side by side first.</li>
+<li>Average several readings if conditions fluctuate.</li>
+<li>Leaks or fresh air joining between the two points spoil the result.</li>
+<li>The app covers -10 to 40 °C and 10 to 100% RH.</li>
+<li>Without airflow you only know g/m³, not the total removed.</li>
+</ul>
+<p><b>Lock water:</b> tap it, then move a slider to see how RH changes with temperature while the water content stays the same.</p>
+</details>
+
 <svg id="n" viewBox="0 0 380 540" role="img" aria-label="Temperature, water content and relative humidity scales"></svg>
 <label><span>Temp</span><input type="range" id="t" min="-10" max="40" value="5" step="0.5"><b id="to"></b></label>
 <label><span>RH</span><input type="range" id="r" min="10" max="100" value="50" step="1"><b id="ro"></b></label>
