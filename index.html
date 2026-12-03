@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Humidity nomograph</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="Humidity"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#fff;--fg:#151515;--mu:#666;--ac:#c9501f}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mu:#aaa;--ac:#f08050}}
+:root[data-theme=dark]{--bg:#161616;--fg:#eee;--mu:#aaa;--ac:#f08050}
+:root[data-theme=light]{--bg:#fff;--fg:#151515;--mu:#666;--ac:#c9501f}
+body{margin:0 auto;max-width:440px;padding:16px;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+h1{font-size:19px;margin:0 0 8px}svg{width:100%;display:block}svg text{fill:var(--fg);font-size:12px}svg .h{font-weight:600;font-size:13px}
+label{display:flex;gap:8px;align-items:center;min-height:44px}label span{width:48px}label b{width:56px;text-align:right}input{flex:1;accent-color:var(--ac)}
+button{width:100%;min-height:44px;margin:4px 0 8px;font:inherit;color:var(--fg);background:transparent;border:1px solid var(--mu);border-radius:8px}button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
+p{color:var(--mu);font-size:13px}#res{color:var(--fg);font-size:20px;font-weight:600}
+</style></head><body>
+<h1>Humidity nomograph</h1>
+<svg id="n" viewBox="0 0 380 540" role="img" aria-label="Temperature, water content and relative humidity scales"></svg>
+<label><span>Temp</span><input type="range" id="t" min="-10" max="40" value="5" step="0.5"><b id="to"></b></label>
+<label><span>RH</span><input type="range" id="r" min="10" max="100" value="50" step="1"><b id="ro"></b></label>
+<button id="lk" type="button" aria-pressed="false">Lock water</button>
+<div id="res"></div>
+<p><b>Author: Andrew Allan, 2026</b></p>
+<p>Normal atmospheric pressure. RH and dew point are relative to water, including below 0 °C.</p>
+<p>RH is not the amount of water. The same air at 50% RH and 5 °C is only about 20% RH when warmed to 20 °C.</p>
+<script>
+const $=i=>document.getElementById(i),s=$('n'),L=Math.log10;
+const f=T=>611.2*Math.exp(17.62*T/(243.12+T))*2.1667/(T+273.15);
+const B=510,m=480/(L(f(40))-L(f(-10))),f0=L(f(-10));
+const yT=T=>B-m*(L(f(T))-f0),yR=r=>B-m*(L(r)-1),yA=a=>B-m/2*(L(a)+1-f0),X=[60,190,320];
+function el(n,a,x){const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;s.appendChild(e);return e}
+const line=(x1,y1,x2,y2)=>el('line',{x1,y1,x2,y2,stroke:'var(--mu)'});
+function tick(x,y,d,len,lab){line(x,y,x+d*len,y);if(lab!==undefined)el('text',{x:x+d*10,y:y+4,'text-anchor':d<0?'end':'start'},lab)}
+line(X[0],yT(40),X[0],B);line(X[2],yR(100),X[2],B);line(X[1],yA(f(40)),X[1],B);
+for(let T=-10;T<=40;T++)tick(X[0],yT(T),-1,T%5?3:7,T%5?undefined:T);
+for(let r=10;r<=100;r+=(r<30?1:2)){const l=[10,15,20,30,40,50,60,70,80,90,100].includes(r);tick(X[2],yR(r),1,l?7:3,l?r:undefined)}
+[0.3,0.4,0.5,0.6,0.8,1,1.5,2,2.5,3,3.5,4,5,6,7,8,9,10,12,15,20,25,30,40,50].forEach(a=>tick(X[1],yA(a),1,6,a));
+['Temp °C','Water g/m³','RH %'].forEach((h,i)=>el('text',{class:'h',x:X[i],y:16,'text-anchor':'middle'},h));
+const ln=el('line',{x1:X[0],x2:X[2],stroke:'var(--ac)','stroke-width':1.5}),dot=el('circle',{r:4,cx:X[1],fill:'var(--ac)'});
+let T=5,R=50,lock=null;
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+function tFor(a){let lo=-80,hi=80;for(let i=0;i<60;i++){const mid=(lo+hi)/2;f(mid)<a?lo=mid:hi=mid}return lo}
+function draw(){const a=lock??f(T)*R/100;
+ln.setAttribute('y1',yT(T));ln.setAttribute('y2',yR(R));dot.setAttribute('cy',yA(a));dot.setAttribute('r',lock===null?4:7);
+const g=Math.log(R/100)+17.62*T/(243.12+T),d=243.12*g/(17.62-g);
+$('t').value=T;$('r').value=R;
+$('to').textContent=T.toFixed(1)+' °C';$('ro').textContent=R.toFixed(0)+' %';
+$('res').textContent=a.toFixed(2)+' g/m³, dew point '+d.toFixed(1)+' °C';}
+$('t').oninput=()=>{T=+$('t').value;if(lock!==null){T=clamp(T,Math.max(-10,tFor(lock)),Math.min(40,tFor(lock*10)));R=lock/f(T)*100}draw()};
+$('r').oninput=()=>{R=+$('r').value;if(lock!==null){R=clamp(R,Math.max(10,lock/f(40)*100),Math.min(100,lock/f(-10)*100));T=tFor(lock/(R/100))}draw()};
+$('lk').onclick=()=>{lock=lock===null?f(T)*R/100:null;$('lk').setAttribute('aria-pressed',lock!==null);$('lk').textContent=lock===null?'Lock water':'Water locked (tap to release)';draw()};
+draw();
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body></html>
